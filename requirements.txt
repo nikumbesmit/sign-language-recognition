@@ -1,3 +1,8 @@
 mediapipe==1.5.0
 opencv-contrib-python==4.13.0.92
 numpy>=2.0,<3
+
+# Sequence analysis
+matplotlib>=3.8,<4
+jupyterlab>=4,<5
+ipykernel>=6

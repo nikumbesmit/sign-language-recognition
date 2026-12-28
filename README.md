@@ -60,6 +60,20 @@ Each frame contains 21 landmarks per hand with three coordinates each. Columns 0
 
 Recordings contain coordinates only. Git ignores the downloaded model and local recordings. The current collector requires both hands throughout the take and stores no timestamps, so 40 frames may cover different durations.
 
+## Analyse four takes
+
+Record four two-hand movements, then start JupyterLab from the project folder.
+
+```bash
+python -m jupyterlab inspect_sequences.ipynb
+```
+
+Run [the notebook](inspect_sequences.ipynb) from top to bottom. It reads the first four timestamped takes, validates their shapes and checks for non-finite values. The resulting array has shape `(4, 40, 126)`, with one axis each for takes, frames and features. Columns 25 and 88 hold the left and right index fingertip y-coordinates.
+
+### What the endpoints miss
+
+In one test, the right index fingertip started at y = 0.6023, reached its highest point at frame 12 with y = 0.1269, and finished at y = 0.5210. Its **vertical range was 47.54% of the image height**, even though it ended only **8.13% of the image height above its starting position**. The plot keeps smaller y-values at the top to match the camera view.
+
 ## Next milestone
 
-Compare the motion of both index fingertips across recordings. The longer-term goal is to evaluate a word-level classifier using WLASL-100. No classifier has been trained yet.
+Add upper-body landmarks to capture the position of each hand relative to the signer. The longer-term goal is to evaluate a word-level classifier using WLASL-100. The current recordings are unlabelled and no classifier has been trained yet.
