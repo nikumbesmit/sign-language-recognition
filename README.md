@@ -1,6 +1,6 @@
 # Sign Language Recognition
 
-A computer vision project exploring how to recognize individual American Sign Language signs from webcam video. The current prototype tracks one hand and shows how the index fingertip moves across frames. Sign classification is a future step.
+A computer vision project exploring how to recognize individual American Sign Language signs from webcam video. The prototype tracks hand landmarks in real time and records two-hand movements as sequences of coordinates. Sign classification is a future step.
 
 ## Try it locally
 
@@ -22,7 +22,7 @@ If the environment already exists, skip the `conda create` command. The first ru
 | `python webcam.py` | Check the camera and read the frame dimensions in Terminal. |
 | `python hand_tracking.py` | Hold up one hand. Follow the yellow marker on the index fingertip and read its vertical position. |
 
-Click the preview, then press **Space** to freeze or resume it. Press **Q** or **Esc** to quit. A frozen preview leaves the camera active. Both scripts process images locally and save no webcam footage.
+Click the preview, then press **Space** to freeze or resume it. Press **Q** or **Esc** to quit. A frozen preview leaves the camera active. Both preview scripts process images locally and save no webcam footage.
 
 ## Reading the coordinates
 
@@ -38,6 +38,28 @@ Move your index finger from the top to the bottom of the frame, pausing at three
 
 The terminal rounds the normalized values to three decimals. The pixel calculation uses the full precision of the estimate.
 
+## Record a two-hand movement
+
+Run the single-hand tracker once to download the model. Quit its preview, then run the collector.
+
+```bash
+python collect_sequence.py
+```
+
+1. Hold both hands in view until the preview recognises a left and a right hand.
+2. Press **Space** and move one hand slowly. The counter restarts if a hand disappears or both hands receive the same label.
+3. After 40 consecutive valid frames, the collector saves one recording under `sequences/take_*.npy`. Press **Space** for another recording or **Q** to quit.
+
+Each frame contains 21 landmarks per hand with three coordinates each. Columns 0–62 contain the hand labelled left and columns 63–125 contain the hand labelled right. The collector keeps this order even if MediaPipe returns the hands in the opposite order. Only the preview is mirrored.
+
+| Array | Shape | Interpretation |
+| --- | --- | --- |
+| One hand | `(21, 3)` | Each landmark has x, y and relative depth z. |
+| One frame | `(126,)` | Flatten both hands and concatenate them. |
+| One take | `(40, 126)` | Stack 40 frames in capture order for 5,040 float32 values. |
+
+Recordings contain coordinates only. Git ignores the downloaded model and local recordings. The current collector requires both hands throughout the take and stores no timestamps, so 40 frames may cover different durations.
+
 ## Next milestone
 
-Collect ordered sequences of landmarks from both hands. The eventual goal is to evaluate a word-level classifier using WLASL-100. No classifier has been trained yet.
+Compare the motion of both index fingertips across recordings. The longer-term goal is to evaluate a word-level classifier using WLASL-100. No classifier has been trained yet.
