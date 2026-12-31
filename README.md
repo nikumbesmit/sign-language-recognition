@@ -1,6 +1,6 @@
 # Sign Language Recognition
 
-A computer vision project exploring how to recognize individual American Sign Language signs from webcam video. The prototype tracks hand landmarks in real time and records two-hand movements as sequences of coordinates. Sign classification is a future step.
+This project explores how to recognize individual American Sign Language signs from webcam video. The prototype tracks hand landmarks and records two-hand movements as sequences of coordinates. A separate upper-body preview measures how high the right wrist is relative to the shoulder. Sign classification is a future step.
 
 ## Try it locally
 
@@ -21,8 +21,9 @@ If the environment already exists, skip the `conda create` command. The first ru
 | --- | --- |
 | `python webcam.py` | Check the camera and read the frame dimensions in Terminal. |
 | `python hand_tracking.py` | Hold up one hand. Follow the yellow marker on the index fingertip and read its vertical position. |
+| `python pose_tracking.py` | Raise and lower your right wrist. Compare the two yellow markers on your wrist and shoulder. |
 
-Click the preview, then press **Space** to freeze or resume it. Press **Q** or **Esc** to quit. A frozen preview leaves the camera active. Both preview scripts process images locally and save no webcam footage.
+Run one preview at a time. Click the preview, then press **Space** to freeze or resume it. Press **Q** or **Esc** to quit. A frozen preview leaves the camera active. All three previews process images locally and save no webcam footage.
 
 ## Reading the coordinates
 
@@ -37,6 +38,24 @@ Move your index finger from the top to the bottom of the frame, pausing at three
 | Near the bottom | 0.988 | 1066 |
 
 The terminal rounds the normalized values to three decimals. The pixel calculation uses the full precision of the estimate.
+
+## Measure wrist height relative to the shoulder
+
+Run `python pose_tracking.py` from the project folder. On first use, the script downloads [MediaPipe Pose Landmarker Lite](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker) from Google. It checks the SHA-256 digest of `pose_landmarker_lite.task` before loading it and reuses the file on later runs.
+
+Face the camera with both shoulders, elbows and wrists in view. The preview draws up to six points for one person. Press **Space** to freeze the preview and print the right-arm reading. Press **Space** again to resume.
+
+The script calculates `wrist.y - shoulder.y` before rounding. Image y increases downwards, so a negative difference means the wrist is above the shoulder. These readings came from a webcam test on a MacBook Air M4.
+
+| Right wrist position | Wrist y | Shoulder y | Difference |
+| --- | ---: | ---: | ---: |
+| Above the shoulder | 0.266 | 0.588 | −0.322 |
+| Near shoulder height | 0.566 | 0.575 | −0.009 |
+| Below the shoulder | 0.743 | 0.441 | +0.302 |
+
+**Missing points.** The preview draws a joint only when it is inside the frame and its visibility score is at least 0.5. Moving the right wrist out of view replaced the reading with a prompt. The reading returned when the wrist came back into view.
+
+**Camera distance.** In a second test, the vertical gap measured 34.2% of the image height near the camera and 24.0% farther away. The measurement still depends on how large the signer appears in the frame. The pose preview runs independently and leaves the hand-only recordings unchanged.
 
 ## Record a two-hand movement
 
@@ -76,4 +95,4 @@ In one test, the right index fingertip started at y = 0.6023, reached its highes
 
 ## Next milestone
 
-Add upper-body landmarks to capture the position of each hand relative to the signer. The longer-term goal is to evaluate a word-level classifier using WLASL-100. The current recordings are unlabelled and no classifier has been trained yet.
+Compare wrist positions from the hand and pose trackers on the same frames. Check left and right hand labels and how each tracker handles missing wrists before combining their outputs. The longer-term goal is to evaluate a word-level classifier using WLASL-100. The current recordings are unlabelled and no classifier has been trained yet.
