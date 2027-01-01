@@ -1,6 +1,6 @@
 # Sign Language Recognition
 
-This project explores how to recognize individual American Sign Language signs from webcam video. The prototype tracks hand landmarks and records two-hand movements as sequences of coordinates. A separate upper-body preview measures how high the right wrist is relative to the shoulder. Sign classification is a future step.
+This project explores how to recognize individual American Sign Language signs from webcam video. The prototype records two-hand movements as sequences of coordinates, measures wrist height relative to the shoulder and compares how two MediaPipe models locate the same wrist. Sign classification is a future step.
 
 ## Try it locally
 
@@ -22,8 +22,9 @@ If the environment already exists, skip the `conda create` command. The first ru
 | `python webcam.py` | Check the camera and read the frame dimensions in Terminal. |
 | `python hand_tracking.py` | Hold up one hand. Follow the yellow marker on the index fingertip and read its vertical position. |
 | `python pose_tracking.py` | Raise and lower your right wrist. Compare the two yellow markers on your wrist and shoulder. |
+| `python compare_wrists.py` | Show one hand and compare the yellow dot from Hand Landmarker with the cyan ring from Pose Landmarker. |
 
-Run one preview at a time. Click the preview, then press **Space** to freeze or resume it. Press **Q** or **Esc** to quit. A frozen preview leaves the camera active. All three previews process images locally and save no webcam footage.
+Run one preview at a time. Click the preview, then press **Space** to freeze or resume it. Press **Q** or **Esc** to quit. A frozen preview leaves the camera active. The previews process images locally and save no webcam footage.
 
 ## Reading the coordinates
 
@@ -56,6 +57,35 @@ The script calculates `wrist.y - shoulder.y` before rounding. Image y increases 
 **Missing points.** The preview draws a joint only when it is inside the frame and its visibility score is at least 0.5. Moving the right wrist out of view replaced the reading with a prompt. The reading returned when the wrist came back into view.
 
 **Camera distance.** In a second test, the vertical gap measured 34.2% of the image height near the camera and 24.0% farther away. The measurement still depends on how large the signer appears in the frame. The pose preview runs independently and leaves the hand-only recordings unchanged.
+
+## Compare wrist positions on the same frame
+
+Run `python compare_wrists.py` with your upper body in view. The script reuses the two model files and downloads either one if missing.
+
+1. Show only your right hand. The preview starts with **Right** selected. Press **R** or **L** while live to select your physical right or left wrist.
+2. Check that the yellow dot and cyan ring both fall on the same wrist. The hand model's predicted label appears beside your selection so you can spot disagreements.
+3. Press **Space** to freeze and print both coordinates and the gap. Resume with **Space**, switch sides and repeat with the other hand.
+
+Both models receive the same RGB image and timestamp. The script compares hand landmark 0 with pose landmark 15 (left) or 16 (right). It subtracts the pose coordinates from the hand coordinates, scales x by frame width and y by frame height, then computes the Euclidean distance with `math.hypot(dx, dy)`. The values use the original frame pixels. Only the preview is mirrored.
+
+### Six webcam measurements
+
+These manually selected frames came from two runs at 1920 × 1080 on a MacBook Air M4. The selected side and hand label agreed in all six. Each value is rounded separately after calculation.
+
+| Run | Selected wrist | dx (px) | dy (px) | Gap (px) |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Right | +5.6 | −3.1 | 6.3 |
+| 1 | Right | −15.1 | −5.4 | 16.1 |
+| 1 | Left | −18.6 | −19.3 | 26.8 |
+| 1 | Left | +2.7 | +4.8 | 5.5 |
+| 2 | Right | +28.7 | −14.8 | 32.2 |
+| 2 | Left | −3.8 | −6.2 | 7.3 |
+
+The **mean gap was 15.7 px** and the **median was 11.7 px**. These six gaps describe how closely the models agreed on these frames. Measuring either model's accuracy would require independently labelled wrist positions.
+
+**When the script skips a reading.** It requires exactly one detected hand, both wrist estimates inside the frame and a pose wrist visibility score of at least 0.5. If the other visible pose wrist is equally close or closer, the preview shows `Pair unclear`. A hand label mismatch alone does not block a reading.
+
+In the second run, showing the left hand with **Right** selected produced a missing right wrist prompt. Selecting **Left** restored the reading. Showing both hands or hiding both produced `No measurement`. The comparison script saves no coordinates and leaves the hand-only recording format unchanged.
 
 ## Record a two-hand movement
 
@@ -95,4 +125,4 @@ In one test, the right index fingertip started at y = 0.6023, reached its highes
 
 ## Next milestone
 
-Compare wrist positions from the hand and pose trackers on the same frames. Check left and right hand labels and how each tracker handles missing wrists before combining their outputs. The longer-term goal is to evaluate a word-level classifier using WLASL-100. The current recordings are unlabelled and no classifier has been trained yet.
+Match both hands to the corresponding pose wrists automatically. Test what happens when hands cross or disappear before combining hand and upper-body landmarks. The longer-term goal is to evaluate a word-level classifier using WLASL-100. The current recordings are unlabelled and no classifier has been trained yet.
